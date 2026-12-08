@@ -1,93 +1,116 @@
-# Patch Beacon
+# Change Check
 
+A local preflight helper for Git changes, with a command-line interface and an optional interface for AI coding agents.
 
+Change Check creates a Markdown report from a Git diff and optional JUnit and coverage reports. It summarizes changed files, records test results, and shows which added lines appear in the supplied coverage data. Findings are tied to local Git data or artifacts that you provide.
 
-## Getting started
+The tool does not run project test or build commands, contact a service, upload source code, post comments, or approve changes. The agent interface is an optional MCP server; an AI host such as a coding assistant supplies the model.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## Why this exists
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+Individual developers often prepare changes without a teammate immediately available to review them. Change Check gives them a compact record of what changed and what evidence they have before they commit or open a pull request. The same report can be shared with an open-source maintainer.
 
-## Add your files
+## How it works
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+    Git diff + test/coverage artifacts
+                    |
+             shared analysis core
+                /          \
+        local CLI       MCP server
+                \          /
+             Markdown report
 
-```
-cd existing_repo
-git remote add origin https://gitlab.com/maverick_ai-group/patch-beacon.git
-git branch -M main
-git push -uf origin main
-```
+The analysis core is independent of GitHub and GitLab. It uses common report formats so it can work across programming languages and CI providers.
 
-## Integrate with your tools
+## Install the command-line tool
 
-* [Set up project integrations](https://gitlab.com/maverick_ai-group/patch-beacon/-/settings/integrations)
+Requirements: Python 3.10 or newer and Git.
 
-## Collaborate with your team
+From the project directory:
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+    python3 -m venv .venv
+    . .venv/bin/activate
+    python -m pip install -e .
 
-## Test and Deploy
+You can also run from a source checkout without installing:
 
-Use the built-in continuous integration in GitLab.
+    PYTHONPATH=src python -m changecheck --help
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+## Use the command line
 
-***
+From any Git repository, inspect tracked changes against the current commit and include untracked files in the report:
 
-# Editing this README
+    changecheck
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+Compare the working tree with a target branch:
 
-## Suggestions for a good README
+    changecheck --base origin/main
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+Include test and coverage reports produced by your own workflow:
 
-## Name
-Choose a self-explaining name for your project.
+    changecheck --junit reports/junit.xml --coverage coverage.xml
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+LCOV is also supported:
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+    changecheck --junit reports/junit.xml --coverage coverage/lcov.info
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Save a report for yourself or a reviewer:
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+    changecheck --junit reports/junit.xml --coverage coverage.xml --output review.md
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+Supported evidence formats:
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+- JUnit XML for test counts, failures, errors, and skipped cases.
+- Cobertura XML for changed-line coverage.
+- LCOV text reports for changed-line coverage.
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+Many language and CI tools can produce one or more of these formats. For example, pytest can write JUnit XML and coverage.py can write Cobertura XML; JavaScript and TypeScript tools commonly produce LCOV.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+## Connect an AI coding assistant
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+MCP support is optional and requires Python 3.11 or newer. Install it with:
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+    python -m pip install -e ".[agent]"
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+Start the read-only server for a specific repository:
 
-## License
-For open source projects, say how it is licensed.
+    changecheck-mcp /absolute/path/to/your/repository
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Configure an MCP-compatible host to launch that command. A common configuration shape is:
+
+    {
+      "mcpServers": {
+        "change-check": {
+          "command": "/absolute/path/to/changecheck-mcp",
+          "args": ["/absolute/path/to/your/repository"]
+        }
+      }
+    }
+
+Host configuration details vary. The server exposes two read-only tools:
+
+- inspect_worktree returns changed paths and Git line counts.
+- build_preflight_report returns a Markdown report and can read JUnit or coverage files inside the configured repository.
+
+The server is scoped to one repository at startup. MCP evidence paths must be relative to that repository and resolve inside it. It does not execute tests, read files outside the repository, modify files, or make network calls. The connected AI host can explain the returned evidence, but Change Check itself does not include or select a model.
+
+## What the report means
+
+- A missing test report means test execution could not be confirmed.
+- Coverage shows whether an added line appeared as executed in the supplied report; it does not prove that a test was meaningful or that the change is correct.
+- A line absent from the coverage artifact is reported as absent from that artifact, not automatically as a failing test.
+- The tool does not produce an unexplained quality or risk score.
+
+## Project boundaries
+
+- Local operation; no external network calls.
+- No required AI provider or API key.
+- No automatic test execution or repository changes.
+- No GitHub or GitLab token is required.
+- The same core can serve terminal users and MCP-compatible coding assistants.
+
+## Current scope
+
+This is an early project checkpoint. It supports Git diffs, untracked files, JUnit XML, Cobertura XML, LCOV, and Markdown reports. It does not infer code ownership, test-to-code relationships, security findings, or overall readiness.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines and [examples/review-report.md](examples/review-report.md) for an illustrative report.
